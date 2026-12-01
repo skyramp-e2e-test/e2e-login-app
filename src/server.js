@@ -47,13 +47,19 @@ app.post('/logout', (req, res) => {
 app.get('/projects', requireLogin, (_req, res) => res.sendFile(require('path').join(__dirname, '..', 'public', 'projects.html')));
 app.get('/api/me', requireLogin, (req, res) => res.json(req.user));
 app.get('/api/projects', requireLogin, async (_req, res) => {
-    const { rows } = await pool.query('SELECT id, name, owner FROM projects ORDER BY id');
+    const { rows } = await pool.query('SELECT id, name, owner, archived FROM projects ORDER BY id');
     res.json({ items: rows });
 });
 app.post('/api/projects', requireLogin, async (req, res) => {
     if (!req.body || !req.body.name) return res.status(400).json({ error: 'name is required' });
-    const { rows } = await pool.query('INSERT INTO projects (name, owner) VALUES ($1, $2) RETURNING id, name, owner', [req.body.name, req.user.username]);
+    const { rows } = await pool.query('INSERT INTO projects (name, owner) VALUES ($1, $2) RETURNING id, name, owner, archived', [req.body.name, req.user.username]);
     res.status(201).json(rows[0]);
+});
+
+app.post('/api/projects/:id/archive', requireLogin, async (req, res) => {
+    const { rows } = await pool.query('UPDATE projects SET archived = true WHERE id = $1 RETURNING id, name, owner, archived', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'no such project' });
+    res.json(rows[0]);
 });
 
 const port = Number(process.env.PORT || 3000);

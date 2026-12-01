@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><title>Projects</title><link rel="stylesheet" href="/styles.css"></head>
 <body>
   <header><h1>Projects</h1><span id="me"></span> <form method="post" action="/logout" style="display:inline"><button type="submit">Sign out</button></form></header>
-  
+  <label><input type="checkbox" id="show-archived"> Show archived projects</label>
   <form id="add"><label>Project name <input id="name" name="name" required></label> <button type="submit">Add project</button></form>
   <p id="error" role="alert"></p>
   <table><thead><tr><th>Name</th><th>Owner</th><th></th></tr></thead><tbody id="list"></tbody></table>
@@ -12,7 +12,7 @@
       const me = await (await fetch('/api/me')).json();
       document.getElementById('me').textContent = 'Signed in as ' + me.username + ' (' + me.role + ')';
       const { items } = await (await fetch('/api/projects')).json();
-      document.getElementById('list').innerHTML = items.map((p) => '<tr><td>' + p.name + '</td><td>' + p.owner + '</td><td></td></tr>').join('');
+      document.getElementById('list').innerHTML = items.map((p) => (p.archived && !document.getElementById('show-archived').checked) ? '' : '<tr class="' + (p.archived ? 'archived' : '') + '"><td>' + p.name + '</td><td>' + p.owner + '</td><td>' + (p.archived ? 'Archived' : '<button type="button" data-archive="' + p.id + '">Archive</button>') + '</td></tr>').join('');
     }
     document.getElementById('add').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -21,7 +21,13 @@
       document.getElementById('name').value = '';
       load();
     });
-    
+    document.getElementById('list').addEventListener('click', async (e) => {
+      const id = e.target.dataset && e.target.dataset.archive;
+      if (!id) return;
+      await fetch('/api/projects/' + id + '/archive', { method: 'POST' });
+      load();
+    });
+    document.getElementById('show-archived').addEventListener('change', load);
     load();
   </script>
 </body>
