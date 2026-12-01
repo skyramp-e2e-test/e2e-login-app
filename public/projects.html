@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Projects</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <header><h1>Projects</h1><span id="me"></span> <form method="post" action="/logout" style="display:inline"><button type="submit">Sign out</button></form></header>
+  
+  <form id="add"><label>Project name <input id="name" name="name" required></label> <button type="submit">Add project</button></form>
+  <p id="error" role="alert"></p>
+  <table><thead><tr><th>Name</th><th>Owner</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  <script>
+    async function load() {
+      const me = await (await fetch('/api/me')).json();
+      document.getElementById('me').textContent = 'Signed in as ' + me.username + ' (' + me.role + ')';
+      const { items } = await (await fetch('/api/projects')).json();
+      document.getElementById('list').innerHTML = items.map((p) => '<tr><td>' + p.name + '</td><td>' + p.owner + '</td><td></td></tr>').join('');
+    }
+    document.getElementById('add').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: document.getElementById('name').value }) });
+      document.getElementById('error').textContent = r.ok ? '' : 'Could not add the project (' + r.status + ')';
+      document.getElementById('name').value = '';
+      load();
+    });
+    
+    load();
+  </script>
+</body>
+</html>
